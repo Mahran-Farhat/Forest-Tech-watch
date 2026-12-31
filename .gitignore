@@ -1,0 +1,15 @@
+# Frontend
+foresttech-watch-frontend/node_modules/
+foresttech-watch-frontend/target/
+foresttech-watch-frontend/dist/
+foresttech-watch-frontend/.angular/
+
+# Backend
+foresttech-watch-backend/node_modules/
+foresttech-watch-backend/target/
+
+# IDE and local environment files
+.idea/
+**/.idea/
+*.iml
+.env

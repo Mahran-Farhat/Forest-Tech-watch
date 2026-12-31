@@ -1,0 +1,96 @@
+<div class="app-shell">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-icon">🌲</div>
+      <div><strong>ForestTech</strong><span>WATCH</span></div>
+    </div>
+    <div class="side-label">WORKSPACE</div>
+    <button class="nav-item" [class.active]="page === 'dashboard'" (click)="showDashboard()">▦ <span>Dashboard</span></button>
+    <button class="nav-item" [class.active]="page === 'articles'" (click)="showArticles()">◉ <span>Articles explorer</span></button>
+    <button class="nav-item" [class.active]="page === 'sources'" (click)="showSources()">⌁ <span>RSS sources</span></button>
+    <div class="sidebar-bottom">
+      <div class="status-dot"></div>
+      <div><b>Demo environment</b><small>Local Spring Boot API</small></div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div><span class="eyebrow">FORESTRY INTELLIGENCE PLATFORM</span><h1>{{ page === 'dashboard' ? 'Overview' : page === 'articles' ? 'Articles explorer' : 'Information sources' }}</h1></div>
+      <button class="primary-btn" (click)="runCollection()">↻ Collect RSS feeds</button>
+    </header>
+
+    <div class="notice" *ngIf="notice">{{ notice }}</div>
+    <div class="error" *ngIf="error">{{ error }}</div>
+
+    <section *ngIf="page === 'dashboard'">
+      <div class="welcome">
+        <div><span class="eyebrow light">FOREST TECHNOLOGY RADAR</span><h2>Explore what’s changing<br>in our forests.</h2><p>Monitor research, environmental innovations and emerging forestry technologies from open information sources.</p></div>
+        <div class="welcome-mark">🌿</div>
+      </div>
+      <div class="stat-grid">
+        <div class="stat-card"><span>Total articles</span><strong>{{ stats?.totalArticles ?? '—' }}</strong><small>Collected knowledge items</small></div>
+        <div class="stat-card"><span>Registered sources</span><strong>{{ stats?.totalSources ?? '—' }}</strong><small>RSS / Atom feeds</small></div>
+        <div class="stat-card"><span>Active sources</span><strong>{{ stats?.activeSources ?? '—' }}</strong><small>Enabled for collection</small></div>
+      </div>
+      <div class="content-grid">
+        <div class="panel">
+          <div class="panel-heading"><div><span class="eyebrow">KNOWLEDGE BASE</span><h3>Latest publications</h3></div><button class="text-btn" (click)="showArticles()">Explore all →</button></div>
+          <article class="latest-row" *ngFor="let a of stats?.latestArticles">
+            <div class="article-symbol">▤</div><div class="latest-info"><b>{{ a.title }}</b><small>{{ a.sourceName }} · {{ a.publishedAt | date:'mediumDate' }}</small></div><span class="tag">{{ a.category }}</span>
+          </article>
+          <div class="empty" *ngIf="!stats?.latestArticles?.length">No articles yet. Trigger RSS collection or check backend.</div>
+        </div>
+        <div class="panel">
+          <div class="panel-heading"><div><span class="eyebrow">TOPIC DISTRIBUTION</span><h3>By category</h3></div></div>
+          <div class="category-row" *ngFor="let item of categoryEntries">
+            <div class="category-label"><span>{{ item[0] }}</span><b>{{ item[1] }}</b></div>
+            <div class="bar"><i [style.width.%]="stats?.totalArticles ? item[1] / stats!.totalArticles * 100 : 0"></i></div>
+          </div>
+          <div class="empty" *ngIf="!categoryEntries.length">Statistics will appear when articles are available.</div>
+        </div>
+      </div>
+    </section>
+
+    <section *ngIf="page === 'articles'">
+      <div class="panel filters">
+        <div class="search-wrap"><span>⌕</span><input [(ngModel)]="keyword" (keyup.enter)="search()" placeholder="Search titles, descriptions and content..."></div>
+        <select [(ngModel)]="category"><option value="">All categories</option><option *ngFor="let c of categories" [value]="c">{{ c }}</option></select>
+        <select [(ngModel)]="source"><option value="">All sources</option><option *ngFor="let s of sources" [value]="s.name">{{ s.name }}</option></select>
+        <button class="primary-btn" (click)="search()">Search</button><button class="secondary-btn" (click)="resetFilters()">Reset</button>
+      </div>
+      <div class="results-heading"><b>{{ articlesPage?.totalElements ?? 0 }} publications found</b><span>Sorted by publication date</span></div>
+      <div class="article-grid">
+        <div class="article-card" *ngFor="let a of articlesPage?.content">
+          <div class="card-top"><span class="tag">{{ a.category }}</span><span class="date">{{ a.publishedAt | date:'mediumDate' }}</span></div>
+          <h3>{{ a.title }}</h3><p>{{ a.description || a.content }}</p>
+          <div class="card-footer"><span>{{ a.sourceName }}</span><button class="text-btn" (click)="openArticle(a)">Read details →</button></div>
+        </div>
+      </div>
+      <div class="empty" *ngIf="!loading && !articlesPage?.content?.length">No articles match your filters.</div>
+      <div class="pagination" *ngIf="articlesPage && articlesPage.totalPages > 1">
+        <button class="secondary-btn" [disabled]="currentPage === 0" (click)="changePage(currentPage - 1)">Previous</button>
+        <span>Page {{ currentPage + 1 }} of {{ articlesPage.totalPages }}</span>
+        <button class="secondary-btn" [disabled]="currentPage + 1 >= articlesPage.totalPages" (click)="changePage(currentPage + 1)">Next</button>
+      </div>
+      <div class="modal-backdrop" *ngIf="selectedArticle" (click)="selectedArticle = undefined">
+        <div class="detail-modal" (click)="$event.stopPropagation()">
+          <button class="close-btn" (click)="selectedArticle = undefined">×</button>
+          <span class="tag">{{ selectedArticle.category }}</span><h2>{{ selectedArticle.title }}</h2>
+          <p class="muted">{{ selectedArticle.sourceName }} · {{ selectedArticle.publishedAt | date:'fullDate' }}</p>
+          <p class="detail-content">{{ selectedArticle.content || selectedArticle.description }}</p>
+          <a class="primary-link" [href]="selectedArticle.url" target="_blank" rel="noopener">Open original publication ↗</a>
+        </div>
+      </div>
+    </section>
+
+    <section *ngIf="page === 'sources'">
+      <div class="panel panel-heading"><div><span class="eyebrow">DATA CONNECTORS</span><h3>Configured RSS sources</h3><p class="muted">Sources are managed through the Spring Boot API. The starter demo includes two feeds.</p></div></div>
+      <div class="panel source-table">
+        <div class="source-row source-header"><span>Name</span><span>Feed URL</span><span>Status</span><span>Last fetched</span></div>
+        <div class="source-row" *ngFor="let s of sources"><b>{{ s.name }}</b><span class="url">{{ s.url }}</span><span><i class="pill" [class.off]="!s.enabled">{{ s.enabled ? 'Enabled' : 'Disabled' }}</i></span><span>{{ s.lastFetchedAt ? (s.lastFetchedAt | date:'short') : 'Not collected yet' }}</span></div>
+      </div>
+      <p class="muted help">To add or edit sources, use the REST API for this training version. API endpoint: <code>http://localhost:8080/foresttech-watch/api/sources</code>.</p>
+    </section>
+  </main>
+</div>
